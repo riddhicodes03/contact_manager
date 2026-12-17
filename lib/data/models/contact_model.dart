@@ -33,4 +33,18 @@ class ContactModel extends Contact {
       syncStatus: map['syncStatus'],
     );
   }
+  factory ContactModel.fromJSON(Map<String,dynamic>json){
+     final firstName = json['firstName'] as String? ?? '';
+  final lastName = json['lastName'] as String? ?? '';
+
+  return ContactModel(
+    localId: '', // real UUID is assigned in upsertFromRemote
+    serverId: json['id'] as String,
+    name: '$firstName $lastName'.trim(),
+    email: json['email'] as String?,
+    phoneNo: json['phone'] as String,
+    avatarUrl: json['image'] as String?,
+    syncStatus: SyncStatus.synced,
+  );
+  }
 }
