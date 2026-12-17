@@ -1,6 +1,6 @@
 import 'package:contact_manager/data/local/contact_local_datasource.dart';
 import 'package:contact_manager/data/remote/contact_remote_datasource.dart';
-import 'package:contact_manager/data/repositories/contact_repository.dart';
+import 'package:contact_manager/domain/repositories/contact_repository.dart';
 import 'package:contact_manager/domain/entity/contact.dart';
 
 class ContactRepositoryImpl implements ContactRepository {
