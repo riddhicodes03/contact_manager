@@ -1,6 +1,8 @@
+import 'package:contact_manager/domain/entity/contact.dart';
 import 'package:contact_manager/presentation/providers/contatct_notifier.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 class ContactsListScreen extends ConsumerStatefulWidget {
   const ContactsListScreen({super.key});
@@ -40,12 +42,16 @@ class _ContactsListScreenState extends ConsumerState<ContactsListScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Contacts')),
       body: _buildBody(state, notifier),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => context.push('/form'),
+        child: const Icon(Icons.add),
+      ),
     );
   }
 
   Widget _buildBody(dynamic state, ContatctNotifier notifier) {
     if (state.contacts.isEmpty) {
-      if (state.isLoading) {  
+      if (state.isLoading) {
         return const Center(child: CircularProgressIndicator());
       }
       if (state.error != null) {
@@ -83,6 +89,17 @@ class _ContactsListScreenState extends ConsumerState<ContactsListScreen> {
           }
           final c = state.contacts[index];
           return ListTile(
+            onTap: () => context.push('/contact/${c.localId}'),
+            trailing: switch (c.syncStatus) {
+              SyncStatus.pending => const Icon(Icons.sync, size: 18),
+              SyncStatus.failed => const Icon(
+                Icons.error_outline,
+                size: 18,
+                color: Colors.red,
+              ),
+              SyncStatus.synced => null,
+              _ => null,
+            },
             leading: CircleAvatar(
               backgroundImage: c.avatarUrl != null
                   ? NetworkImage(c.avatarUrl!)

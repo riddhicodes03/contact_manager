@@ -1,4 +1,5 @@
 import 'package:contact_manager/core/di/providers.dart';
+import 'package:contact_manager/domain/entity/contact.dart';
 import 'package:flutter/foundation.dart';
 
 import 'contact_state.dart';
@@ -24,12 +25,44 @@ class ContatctNotifier extends Notifier<ContactState> {
     }
 
     final contacts = await ref.read(getContactsProvider)();
-    state = state.copyWith(contacts: contacts, isLoading: false); 
+    state = state.copyWith(contacts: contacts, isLoading: false);
   }
 
   Future<void> refresh() async {
     state = state.copyWith(skip: 0, hasMore: true);
     await loadMore();
+  }
+
+  Future<void> _reload() async {
+    final contacts = await ref.read(getContactsProvider)();
+    state = state.copyWith(contacts: contacts);
+  }
+
+  Future<void> addContact({
+    required String name,
+    String? email,
+    String? phone,
+  }) async {
+    await ref.read(createContactsProvider)(
+      name: name,
+      email: email,
+      phone: phone,
+    );
+    await _reload();
+  }
+
+  Future<void> editContact(Contact contact) async {
+    await ref.read(updateContactProvider)(contact);
+    await _reload();
+  }
+
+  Future<void> removeContact(String localId) async {
+    // optimistic: the row disappears immediately
+    state = state.copyWith(
+      contacts: state.contacts.where((c) => c.localId != localId).toList(),
+    );
+    await ref.read(deleteContactProvider)(localId);
+    await _reload(); // reconcile with the database
   }
 }
 

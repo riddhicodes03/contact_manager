@@ -41,7 +41,10 @@ class ContactLocalDatasource {
 
   Future<List<ContactModel>> getContacts() async {
     final db = await database;
-    final contactMaps = await db.query('contacts');
+    final contactMaps = await db.query(
+      'contacts',
+      orderBy: 'CASE WHEN server_id IS NULL THEN 0 ELSE 1 END, rowid',
+    );
     return contactMaps.map((map) => ContactModel.fromMap(map)).toList();
   }
 
@@ -116,42 +119,58 @@ class ContactLocalDatasource {
   }
 
   Future<void> upsertFromRemote(List<ContactModel> contacts) async {
+    if (contacts.isEmpty) return;
     final db = await database;
-    final pendingDeletes = (await db.query(
-      'sync_queue',
-      columns: ['server_id'],
-      where: "op = 'delete'",
-    )).map((r) => r['server_id'] as int).toSet();
-    for (final contact in contacts) {
-      if (pendingDeletes.contains(contact.serverId)) continue;
-      final rows = await db.query(
-        'contacts',
-        where: 'server_id = ?',
-        whereArgs: [contact.serverId],
-      );
-      final existing = rows.isEmpty ? null : ContactModel.fromMap(rows.first);
-      final model = ContactModel(
-        localId: existing?.localId ?? const Uuid().v4(),
-        serverId: contact.serverId,
-        name: contact.name,
-        email: contact.email,
-        phoneNo: contact.phoneNo,
-        avatarUrl: contact.avatarUrl,
-        syncStatus: SyncStatus.synced,
-      );
 
-      if (rows.isEmpty) {
-        await db.insert('contacts', model.toMap());
-      } else {
-        if (existing?.syncStatus == SyncStatus.synced) {
-          await db.update(
+    await db.transaction((txn) async {
+      final pendingDeletes = (await txn.query(
+        'sync_queue',
+        columns: ['server_id'],
+        where: "op = 'delete'",
+      )).map((r) => r['server_id'] as int?).whereType<int>().toSet();
+
+      // ONE query for all existing rows instead of one per contact
+      final ids = contacts.map((c) => c.serverId).whereType<int>().toList();
+      final rows = await txn.query(
+        'contacts',
+        where: 'server_id IN (${List.filled(ids.length, '?').join(',')})',
+        whereArgs: ids,
+      );
+      final existingByServerId = {
+        for (final r in rows) r['server_id'] as int: ContactModel.fromMap(r),
+      };
+
+      final batch = txn.batch();
+      for (final contact in contacts) {
+        if (pendingDeletes.contains(contact.serverId)) continue;
+
+        final existing = existingByServerId[contact.serverId];
+        if (existing != null && existing.syncStatus != SyncStatus.synced) {
+          continue; // keep offline changes
+        }
+
+        final model = ContactModel(
+          localId: existing?.localId ?? const Uuid().v4(),
+          serverId: contact.serverId,
+          name: contact.name,
+          email: contact.email,
+          phoneNo: contact.phoneNo,
+          avatarUrl: contact.avatarUrl,
+          syncStatus: SyncStatus.synced,
+        );
+
+        if (existing == null) {
+          batch.insert('contacts', model.toMap());
+        } else {
+          batch.update(
             'contacts',
             model.toMap(),
-            where: 'local_id=?',
-            whereArgs: [existing!.localId],
+            where: 'local_id = ?',
+            whereArgs: [existing.localId],
           );
         }
       }
-    }
+      await batch.commit(noResult: true);
+    });
   }
 }
