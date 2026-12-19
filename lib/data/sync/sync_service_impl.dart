@@ -38,14 +38,17 @@ class SyncServiceImpl implements SyncService {
     _running = true;
     var changed = false;
     try {
-      final items =
-          await local.getDueQueueItems(DateTime.now().millisecondsSinceEpoch);
+      final items = await local.getDueQueueItems(
+        DateTime.now().millisecondsSinceEpoch,
+      );
       for (final item in items) {
         try {
           await _process(item);
           changed = true;
         } on DioException catch (e) {
-          if (e.type == DioExceptionType.connectionError) break; // offline: stop, no penalty
+          if (e.type == DioExceptionType.connectionError) {
+            break; // offline: stop, no penalty
+          }
           await _fail(item);
           changed = true;
         } catch (_) {
@@ -85,7 +88,10 @@ class SyncServiceImpl implements SyncService {
 
   Future<void> _fail(SyncQueueItem item) {
     final retries = item.retryCount + 1;
-    final delaySeconds = min(pow(2, retries).toInt() * 2, 900); // 4s, 8s, 16s... max 15 min
+    final delaySeconds = min(
+      pow(2, retries).toInt() * 2,
+      900,
+    ); // 4s, 8s, 16s... max 15 min
     final next = DateTime.now().millisecondsSinceEpoch + delaySeconds * 1000;
     return local.recordFailure(item, next, markFailed: retries >= maxRetries);
   }
