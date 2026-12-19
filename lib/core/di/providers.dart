@@ -36,3 +36,12 @@ final getContactsProvider = Provider(
 final loadContactsProvider = Provider(
   (ref) => LoadContactsPage(ref.watch(repositoryProvider)),
 );
+final createContactsProvider =  Provider(
+  (ref) => GetContacts(ref.watch(repositoryProvider)),
+);
+final updateContactProvider =  Provider(
+  (ref) => GetContacts(ref.watch(repositoryProvider)),
+);
+final deleteContactProvider =  Provider(
+  (ref) => GetContacts(ref.watch(repositoryProvider)),
+);

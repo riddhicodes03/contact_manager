@@ -47,4 +47,13 @@ class ContactModel extends Contact {
       syncStatus: SyncStatus.synced,
     );
   }
+  factory ContactModel.fromEntity(Contact c) => ContactModel(
+      localId: c.localId,
+      serverId: c.serverId,
+      name: c.name,
+      email: c.email,
+      phoneNo: c.phoneNo,
+      avatarUrl: c.avatarUrl,
+      syncStatus: c.syncStatus,
+    );
 }

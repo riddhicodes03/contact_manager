@@ -24,7 +24,7 @@ class ContatctNotifier extends Notifier<ContactState> {
     }
 
     final contacts = await ref.read(getContactsProvider)();
-    state = state.copyWith(contacts: contacts, isLoading: false);
+    state = state.copyWith(contacts: contacts, isLoading: false); 
   }
 
   Future<void> refresh() async {
