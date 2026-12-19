@@ -1,4 +1,5 @@
 import 'package:contact_manager/core/di/providers.dart';
+import 'package:flutter/foundation.dart';
 
 import 'contact_state.dart';
 
@@ -17,8 +18,9 @@ class ContatctNotifier extends Notifier<ContactState> {
         skip: newSkip,
         hasMore: fetched > 0 && newSkip < total,
       );
-    } catch (e) {
-      state = state.copyWith(error: 'Could not load contacts');
+    } catch (e, st) {
+      debugPrint('loadMore failed: $e\n$st');
+      state = state.copyWith(error: 'Could not load contacts.');
     }
 
     final contacts = await ref.read(getContactsProvider)();

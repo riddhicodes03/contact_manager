@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 enum SyncStatus { synced, pending, failed }
 class Contact extends Equatable{
   final String? localId;
-  final String? serverId;
+  final int? serverId;
   final String name;
   final String? email;
   final String phoneNo;

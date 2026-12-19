@@ -16,9 +16,9 @@ class ContactModel extends Contact {
       'server_id': serverId,
       'name': name,
       'email': email,
-      'phoneNo': phoneNo,
-      'avatarUrl': avatarUrl,
-      'sync_status': syncStatus,
+      'phone_no': phoneNo,
+      'avatar_url': avatarUrl,
+      'sync_status': syncStatus.name,
     };
   }
 
@@ -28,23 +28,23 @@ class ContactModel extends Contact {
       serverId: map['server_id'],
       name: map['name'],
       email: map['email'],
-      phoneNo: map['phoneNo'],
-      avatarUrl: map['avatarUrl'],
-      syncStatus: map['syncStatus'],
+      phoneNo: map['phone_no'],
+      avatarUrl: map['avatar_url'],
+      syncStatus: SyncStatus.values.byName(map['sync_status'] as String),
     );
   }
-  factory ContactModel.fromJSON(Map<String,dynamic>json){
-     final firstName = json['firstName'] as String? ?? '';
-  final lastName = json['lastName'] as String? ?? '';
+  factory ContactModel.fromJSON(Map<String, dynamic> json) {
+    final firstName = json['firstName'] as String? ?? '';
+    final lastName = json['lastName'] as String? ?? '';
 
-  return ContactModel(
-    localId: '', // real UUID is assigned in upsertFromRemote
-    serverId: json['id'] as String,
-    name: '$firstName $lastName'.trim(),
-    email: json['email'] as String?,
-    phoneNo: json['phone'] as String,
-    avatarUrl: json['image'] as String?,
-    syncStatus: SyncStatus.synced,
-  );
+    return ContactModel(
+      localId: '', // real UUID is assigned in upsertFromRemote
+      serverId: json['id'] as int,
+      name: '$firstName $lastName'.trim(),
+      email: json['email'] as String?,
+      phoneNo: json['phone'] as String,
+      avatarUrl: json['image'] as String?,
+      syncStatus: SyncStatus.synced,
+    );
   }
 }
