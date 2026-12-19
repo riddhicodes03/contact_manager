@@ -1,17 +1,34 @@
-# contact_manager
+# Contacts Manager (Flutter)
 
-A new Flutter project.
+Flutter version: [output of `flutter --version`]
+Run: `flutter pub get && flutter run`
+Test: `flutter test`
 
-## Getting Started
+## Architecture
+presentation → domain → data. Repository pattern (interface in domain,
+implementation in data), Riverpod for state and dependency injection,
+sqflite for local storage, dio for networking, go_router for routing.
+The UI reads only from the local database.
 
-This project is a starting point for a Flutter application.
+## What is complete
+- Paginated list (limit/skip) with loading footer, pull-to-refresh
+- Local database as the source of truth; the list works offline
+- Loading, loaded, empty and error states with retry
+- [create / edit / delete: only if they are in this commit]
+- [tests: what you actually have]
 
-A few resources to get you started if this is your first Flutter project:
+## Not completed
+- Sync queue, backoff retry and per-row sync status
+- Search
+- [anything else missing]
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Known issue
+After the commit that added the sync service, the app stopped launching
+with `Could not prepare isolate`. I could not identify the cause in the
+time available. That work is on branch `wip-sync` and is untested. This
+branch (`submission`) is the last commit where the app ran.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Design for the part not built
+Every offline change would be a row in a `sync_queue` table, flushed on
+reconnect with exponential backoff. Creating then deleting a contact
+offline would remove the queue row and send nothing.
