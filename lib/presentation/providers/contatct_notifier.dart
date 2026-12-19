@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:contact_manager/core/di/providers.dart';
 import 'package:contact_manager/domain/entity/contact.dart';
 import 'package:flutter/foundation.dart';
@@ -33,7 +35,7 @@ class ContatctNotifier extends Notifier<ContactState> {
     await loadMore();
   }
 
-  Future<void> _reload() async {
+  Future<void> reload() async {
     final contacts = await ref.read(getContactsProvider)();
     state = state.copyWith(contacts: contacts);
   }
@@ -48,12 +50,14 @@ class ContatctNotifier extends Notifier<ContactState> {
       email: email,
       phone: phone,
     );
-    await _reload();
+    await reload();
+    unawaited(ref.read(syncServiceProvider).flush());
   }
 
   Future<void> editContact(Contact contact) async {
     await ref.read(updateContactProvider)(contact);
-    await _reload();
+    await reload();
+    unawaited(ref.read(syncServiceProvider).flush());
   }
 
   Future<void> removeContact(String localId) async {
@@ -62,8 +66,11 @@ class ContatctNotifier extends Notifier<ContactState> {
       contacts: state.contacts.where((c) => c.localId != localId).toList(),
     );
     await ref.read(deleteContactProvider)(localId);
-    await _reload(); // reconcile with the database
+    await reload(); // reconcile with the database
+    unawaited(ref.read(syncServiceProvider).flush());
   }
+  Future<void> retrySync(String localId) =>
+    ref.read(syncServiceProvider).retry(localId);
 }
 
 final contactsProvider = NotifierProvider<ContatctNotifier, ContactState>(

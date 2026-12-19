@@ -1,3 +1,4 @@
+import 'package:contact_manager/data/models/sync_queue_item.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:contact_manager/domain/entity/contact.dart';
@@ -173,4 +174,78 @@ class ContactLocalDatasource {
       await batch.commit(noResult: true);
     });
   }
+  Future<ContactModel?> getByLocalId(String localId) async {
+  final db = await database;
+  final rows = await db.query('contacts', where: 'local_id = ?', whereArgs: [localId]);
+  return rows.isEmpty ? null : ContactModel.fromMap(rows.first);
+}
+
+Future<List<SyncQueueItem>> getDueQueueItems(int now) async {
+  final db = await database;
+  final rows = await db.query('sync_queue',
+      where: 'next_retry_at <= ?', whereArgs: [now], orderBy: 'id');
+  return rows.map(SyncQueueItem.fromMap).toList();
+}
+
+Future<void> removeQueueItem(int id) async {
+  final db = await database;
+  await db.delete('sync_queue', where: 'id = ?', whereArgs: [id]);
+}
+
+/// The server accepted [sent]. Mark synced, unless the user edited the
+/// contact while the request was in flight (then queue a fresh update).
+Future<void> completeSend(SyncQueueItem item, ContactModel sent, int? serverId) async {
+  final db = await database;
+  await db.transaction((txn) async {
+    final rows = await txn.query('contacts',
+        where: 'local_id = ?', whereArgs: [item.localId]);
+    if (rows.isEmpty) {
+      await txn.delete('sync_queue', where: 'id = ?', whereArgs: [item.id]);
+      return;
+    }
+    final current = ContactModel.fromMap(rows.first);
+    final newServerId = serverId ?? current.serverId;
+    final editedMeanwhile = current.name != sent.name ||
+        current.email != sent.email ||
+        current.phoneNo != sent.phoneNo;
+
+    if (editedMeanwhile) {
+      await txn.update('contacts', {'server_id': newServerId},
+          where: 'local_id = ?', whereArgs: [item.localId]);
+      await txn.update(
+          'sync_queue',
+          {'op': 'update', 'server_id': newServerId, 'retry_count': 0, 'next_retry_at': 0},
+          where: 'id = ?', whereArgs: [item.id]);
+    } else {
+      await txn.update('contacts', {'server_id': newServerId, 'sync_status': 'synced'},
+          where: 'local_id = ?', whereArgs: [item.localId]);
+      await txn.delete('sync_queue', where: 'id = ?', whereArgs: [item.id]);
+    }
+  });
+}
+
+Future<void> recordFailure(SyncQueueItem item, int nextRetryAt,
+    {required bool markFailed}) async {
+  final db = await database;
+  await db.transaction((txn) async {
+    await txn.update(
+        'sync_queue',
+        {'retry_count': item.retryCount + 1, 'next_retry_at': nextRetryAt},
+        where: 'id = ?', whereArgs: [item.id]);
+    if (markFailed) {
+      await txn.update('contacts', {'sync_status': 'failed'},
+          where: 'local_id = ?', whereArgs: [item.localId]);
+    }
+  });
+}
+
+Future<void> retryNow(String localId) async {
+  final db = await database;
+  await db.transaction((txn) async {
+    await txn.update('sync_queue', {'retry_count': 0, 'next_retry_at': 0},
+        where: 'local_id = ?', whereArgs: [localId]);
+    await txn.update('contacts', {'sync_status': 'pending'},
+        where: 'local_id = ? AND sync_status = ?', whereArgs: [localId, 'failed']);
+  });
+}
 }

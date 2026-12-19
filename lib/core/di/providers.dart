@@ -1,7 +1,9 @@
+import 'package:contact_manager/data/sync/sync_service_impl.dart';
 import 'package:contact_manager/domain/repositories/contact_repository.dart';
 import 'package:contact_manager/data/repositories/contact_repository_impl.dart';
 import 'package:contact_manager/data/local/contact_local_datasource.dart';
 import 'package:contact_manager/data/remote/contact_remote_datasource.dart';
+import 'package:contact_manager/domain/services/sync_service.dart';
 import 'package:contact_manager/domain/usecases/create_contact.dart';
 import 'package:contact_manager/domain/usecases/delete_contact.dart';
 import 'package:contact_manager/domain/usecases/get_contact.dart';
@@ -48,3 +50,8 @@ final updateContactProvider =  Provider(
 final deleteContactProvider =  Provider(
   (ref) => DeleteContact(ref.watch(repositoryProvider)),
 );
+final syncServiceProvider = Provider<SyncService>((ref) {
+  final service = SyncServiceImpl(ref.watch(localProvider), ref.watch(remoteProvider));
+  ref.onDispose(service.dispose);
+  return service;
+});

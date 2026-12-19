@@ -1,3 +1,4 @@
+import 'package:contact_manager/domain/entity/contact.dart';
 import 'package:contact_manager/presentation/providers/contatct_notifier.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,6 +86,13 @@ class ContactDetailScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Chip(label: Text(contact.syncStatus.name)),
+            if (contact.syncStatus == SyncStatus.failed)
+              TextButton.icon(
+                onPressed: () =>
+                    ref.read(contactsProvider.notifier).retrySync(localId),
+                icon: const Icon(Icons.refresh),
+                label: const Text('Sync failed. Retry'),
+              ),
             const SizedBox(height: 16),
             ListTile(
               leading: const Icon(Icons.email),
